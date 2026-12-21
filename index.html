@@ -333,6 +333,8 @@
       fuelDesc: 'Compare the running cost of petrol and electric vehicles. Petrol prices from gas.chahuo.com.',
       watermarkTitle: 'Image Watermark',
       watermarkDesc: 'Add text watermarks to images entirely in your browser. No uploads — everything stays on your device.',
+      annotatorTitle: 'Image Annotator',
+      annotatorDesc: 'Paste a screenshot and annotate it: text, shapes, arrows, freehand pen, eraser and redaction blocks. Save or copy to clipboard.',
       footerText: 'Mini Tools © 2026 — Built for simplicity.',
     },
     zh: {
@@ -366,6 +368,8 @@
       fuelDesc: '对比燃油车与电动车的运行成本。油价来自查获网 gas.chahuo.com。',
       watermarkTitle: '图片水印',
       watermarkDesc: '在浏览器中为图片添加文字水印。无需上传 —— 所有处理都在本地完成。',
+      annotatorTitle: '图片标注',
+      annotatorDesc: '粘贴截图并进行标注：文字、形状、箭头、手绘笔、橡皮擦和遮挡块。可保存到本地或复制到剪贴板。',
       footerText: 'Mini Tools © 2026 — 以简洁为核心。',
     }
   };
@@ -412,6 +416,8 @@
     setText('fuel-desc', 'fuelDesc');
     setText('watermark-title', 'watermarkTitle');
     setText('watermark-desc', 'watermarkDesc');
+    setText('annotator-title', 'annotatorTitle');
+    setText('annotator-desc', 'annotatorDesc');
     setText('footer-text', 'footerText');
   }
 
@@ -431,6 +437,7 @@
     { href: 'workday-calculator.html', icon: '🗓️',   id: 'workday',    group: 'misc', titleKey: 'workdayTitle',   descKey: 'workdayDesc' },
     { href: 'fuel-cost-comparison.html', icon: '⛽',   id: 'fuel',       group: 'misc', titleKey: 'fuelTitle',      descKey: 'fuelDesc' },
     { href: 'image-watermark.html',      icon: '💧',   id: 'watermark',  group: 'misc', titleKey: 'watermarkTitle', descKey: 'watermarkDesc' },
+    { href: 'image-annotator.html',      icon: '🖍️',   id: 'annotator',  group: 'misc', titleKey: 'annotatorTitle', descKey: 'annotatorDesc' },
   ];
 
   function renderCards() {

@@ -166,7 +166,8 @@ function trackToolUsage() {
     'text-chunker': 'chunker',
     'workday-calculator': 'workday',
     'fuel-cost-comparison': 'fuel',
-    'image-watermark': 'watermark'
+    'image-watermark': 'watermark',
+    'image-annotator': 'annotator'
   };
 
   const toolId = toolIdMap[filename];
