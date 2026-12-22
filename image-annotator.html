@@ -74,6 +74,12 @@
     .ctrl input[type="range"] { accent-color: var(--accent); width: 108px; }
     .ctrl input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer; }
     .ctrl .val { font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--accent); min-width: 34px; text-align: right; }
+    .ctrl select.font-select {
+      background: var(--surface-alt); border: 1px solid var(--border); border-radius: 5px;
+      color: var(--text-primary); font-family: "IBM Plex Mono", monospace; font-size: 12px;
+      padding: 6px 8px; outline: none; cursor: pointer; max-width: 170px;
+    }
+    .ctrl select.font-select:focus { border-color: var(--accent); }
     .text-input {
       padding: 8px 10px; border: 1px solid var(--border); border-radius: 5px;
       font-family: "IBM Plex Mono", monospace; font-size: 13px;
@@ -144,8 +150,23 @@
         <input type="range" id="ctl-stroke" min="1" max="40" value="4" />
         <span class="val" id="val-stroke">4</span>
       </div>
+      <div class="ctrl" id="grp-fontfamily">
+        <label for="ctl-fontfamily" id="lbl-typeface">Font</label>
+        <select id="ctl-fontfamily" class="font-select">
+          <option value='"IBM Plex Sans", system-ui, sans-serif'>IBM Plex Sans</option>
+          <option value='"Chakra Petch", sans-serif'>Chakra Petch</option>
+          <option value='"IBM Plex Mono", monospace'>IBM Plex Mono</option>
+          <option value='Arial, Helvetica, sans-serif'>Arial</option>
+          <option value='Verdana, Geneva, sans-serif'>Verdana</option>
+          <option value='"Trebuchet MS", sans-serif'>Trebuchet MS</option>
+          <option value='Georgia, "Times New Roman", serif'>Georgia</option>
+          <option value='"Courier New", monospace'>Courier New</option>
+          <option value='Impact, sans-serif'>Impact</option>
+          <option value='"Comic Sans MS", cursive'>Comic Sans MS</option>
+        </select>
+      </div>
       <div class="ctrl" id="grp-font">
-        <label for="ctl-font" id="lbl-font">Font</label>
+        <label for="ctl-font" id="lbl-font">Size</label>
         <input type="range" id="ctl-font" min="8" max="160" value="32" />
         <span class="val" id="val-font">32</span>
         <input type="checkbox" id="ctl-bold" />
@@ -205,7 +226,8 @@
       toolPen: 'Freehand pen (P)',
       toolEraser: 'Eraser (E)',
       toolBlock: 'Redaction block (B)',
-      lblColor: 'Color', lblFill: 'Fill', lblStroke: 'Width', lblFont: 'Font',
+      lblColor: 'Color', lblFill: 'Fill', lblStroke: 'Width', lblFont: 'Size',
+      lblTypeface: 'Font',
       lblBold: 'Bold', lblOpacity: 'Opacity', textPlaceholder: 'Text…',
       btnUndo: '↶ Undo', btnRedo: '↷ Redo', btnDelete: '⌫ Delete', btnClearAll: '🧹 Clear all',
       btnPng: '⬇ Save PNG', btnJpg: '⬇ Save JPG', btnCopy: '📋 Copy to clipboard',
@@ -234,6 +256,7 @@
       toolEraser: '橡皮擦 (E)',
       toolBlock: '遮挡块 (B)',
       lblColor: '颜色', lblFill: '填充', lblStroke: '粗细', lblFont: '字号',
+      lblTypeface: '字体',
       lblBold: '粗体', lblOpacity: '不透明度', textPlaceholder: '文字…',
       btnUndo: '↶ 撤销', btnRedo: '↷ 重做', btnDelete: '⌫ 删除', btnClearAll: '🧹 清除全部',
       btnPng: '⬇ 保存 PNG', btnJpg: '⬇ 保存 JPG', btnCopy: '📋 复制到剪贴板',
@@ -256,6 +279,7 @@
     setText('editor-heading', 'editorHeading');
     setText('lbl-color', 'lblColor'); setText('lbl-fill', 'lblFill');
     setText('lbl-stroke', 'lblStroke'); setText('lbl-font', 'lblFont');
+    setText('lbl-typeface', 'lblTypeface');
     setText('lbl-bold', 'lblBold'); setText('lbl-opacity', 'lblOpacity');
     setText('btn-undo', 'btnUndo'); setText('btn-redo', 'btnRedo');
     setText('btn-delete', 'btnDelete'); setText('btn-clear-all', 'btnClearAll');
@@ -299,6 +323,7 @@
   const boldCheck   = document.getElementById('ctl-bold');
   const strokeRange = document.getElementById('ctl-stroke');
   const fontRange   = document.getElementById('ctl-font');
+  const fontFamilySelect = document.getElementById('ctl-fontfamily');
   const opacityRange= document.getElementById('ctl-opacity');
   const textInput   = document.getElementById('ctl-text');
 
@@ -457,20 +482,14 @@
   function hitObject(o, p, tol) {
     switch (o.type) {
       case 'block': return inBox(bbox(o), p, tol);
-      case 'rect': {
-        const b = bbox(o);
-        if (o.fill) return inBox(b, p, tol);
-        const nearH = (Math.abs(p.y - b.y) < tol || Math.abs(p.y - (b.y + b.h)) < tol) && p.x >= b.x - tol && p.x <= b.x + b.w + tol;
-        const nearV = (Math.abs(p.x - b.x) < tol || Math.abs(p.x - (b.x + b.w)) < tol) && p.y >= b.y - tol && p.y <= b.y + b.h + tol;
-        return nearH || nearV;
-      }
+      case 'rect':
+        return inBox(bbox(o), p, tol);
       case 'ellipse': {
         const b = bbox(o);
-        if (o.fill) return inBox(b, p, tol);
         const cx = b.x + b.w / 2, cy = b.y + b.h / 2, rx = b.w / 2, ry = b.h / 2;
         if (rx <= 0 || ry <= 0) return false;
         const v = Math.hypot((p.x - cx) / rx, (p.y - cy) / ry);
-        return Math.abs(v - 1) * Math.min(rx, ry) < tol;
+        return v <= 1 + tol / Math.min(rx, ry);
       }
       case 'line': case 'arrow': return distSeg(p, o.x1, o.y1, o.x2, o.y2) < tol;
       case 'pen': {
@@ -504,7 +523,10 @@
   // ══════════════════════════════════════════════════
   // Rendering
   // ══════════════════════════════════════════════════
-  function textFont(o) { return `${o.bold ? 'bold ' : ''}${o.fontSize}px "IBM Plex Sans", system-ui, sans-serif`; }
+  function textFont(o) {
+    const family = o.fontFamily || '"IBM Plex Sans", system-ui, sans-serif';
+    return `${o.bold ? 'bold ' : ''}${o.fontSize}px ${family}`;
+  }
 
   function render() {
     if (!baseImage) return;
@@ -577,7 +599,13 @@
   function newObj(type) {
     const o = { id: uid(), type, color: colorInput.value, opacity: opacityRange.value / 100, fill: fillCheck.checked, strokeWidth: +strokeRange.value };
     if (type === 'block') { o.fill = true; o.opacity = 1; }
-    if (type === 'text') { o.text = textInput.value || 'Text'; o.fontSize = +fontRange.value; o.bold = boldCheck.checked; o.strokeWidth = 1; }
+    if (type === 'text') {
+      o.text = textInput.value || 'Text';
+      o.fontSize = +fontRange.value;
+      o.fontFamily = fontFamilySelect.value;
+      o.bold = boldCheck.checked;
+      o.strokeWidth = 1;
+    }
     return o;
   }
 
@@ -652,7 +680,17 @@
   });
 
   canvas.addEventListener('pointermove', e => {
-    if (!dragging || !baseImage) return;
+    if (!baseImage) return;
+    // Hover feedback for the select tool (not while dragging)
+    if (!dragging && tool === 'select') {
+      const p = getPos(e), tl = 8 * uiScale(), sel0 = getSelected();
+      let cur = 'default';
+      if (sel0 && handleHit(sel0, p)) cur = 'pointer';
+      else if (pickObject(p, tl)) cur = 'move';
+      canvas.style.cursor = cur;
+      return;
+    }
+    if (!dragging) return;
     const pos = getPos(e), tol = 8 * uiScale(), sel = getSelected();
     if (!sel && dragging.mode !== 'erase') return;
     switch (dragging.mode) {
@@ -711,6 +749,7 @@
     show('grp-color', ct !== 'eraser');
     show('grp-fill', ct === 'rect' || ct === 'ellipse');
     show('grp-stroke', ['rect', 'ellipse', 'arrow', 'line', 'pen'].includes(ct));
+    show('grp-fontfamily', ct === 'text');
     show('grp-font', ct === 'text');
     show('grp-text', ct === 'text');
     show('grp-opacity', ct !== 'block');
@@ -721,7 +760,7 @@
     if (sel) {
       colorInput.value = sel.color;
       opacityRange.value = Math.round((sel.opacity == null ? 1 : sel.opacity) * 100);
-      if (sel.type === 'text') { fontRange.value = sel.fontSize; boldCheck.checked = !!sel.bold; textInput.value = sel.text; }
+      if (sel.type === 'text') { fontRange.value = sel.fontSize; boldCheck.checked = !!sel.bold; textInput.value = sel.text; if (sel.fontFamily) fontFamilySelect.value = sel.fontFamily; }
       else if (sel.type !== 'block') { fillCheck.checked = !!sel.fill; strokeRange.value = sel.strokeWidth; }
       else fillCheck.checked = true;
     }
@@ -735,7 +774,7 @@
     if (sel) {
       sel.color = colorInput.value;
       sel.opacity = opacityRange.value / 100;
-      if (sel.type === 'text') { sel.fontSize = +fontRange.value; sel.bold = boldCheck.checked; sel.text = textInput.value; }
+      if (sel.type === 'text') { sel.fontSize = +fontRange.value; sel.fontFamily = fontFamilySelect.value; sel.bold = boldCheck.checked; sel.text = textInput.value; }
       else if (sel.type === 'block') { sel.fill = true; }
       else { sel.fill = fillCheck.checked; sel.strokeWidth = +strokeRange.value; }
     }
@@ -743,7 +782,7 @@
     render();
   }
 
-  [colorInput, fillCheck, boldCheck, strokeRange, fontRange, opacityRange].forEach(el => {
+  [colorInput, fillCheck, boldCheck, strokeRange, fontRange, opacityRange, fontFamilySelect].forEach(el => {
     el.addEventListener('input', onStyleInput);
     el.addEventListener('change', () => { styleDirty = false; });
   });
